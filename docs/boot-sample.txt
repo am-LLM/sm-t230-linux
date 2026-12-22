@@ -1,0 +1,12 @@
+[70] call_function_init begin
+[70] profile_init done
+[70] profile_init begin
+[70] perf_event_init done
+[70] perf_event_init begin
+[70] canary done
+[70] random_init done
+[70] random_init begin
+[06] time_init done
+[05] init_IRQ done
+[04] setup_arch done
+[03] start_kernel

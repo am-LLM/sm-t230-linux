@@ -1,0 +1,26 @@
+#!/bin/sh
+# Attempt only on the tested clock build. A freeze leaves the guard in place.
+set -eu
+cd /opt/t230-demo
+case "$(uname -v)" in
+ '#2 SMP PREEMPT Mon Dec 21 22:04:04 PKT 2026'|'#5 SMP PREEMPT Mon Dec 21 19:56:04 PKT 2026'|'#6 SMP PREEMPT Mon Dec 21 20:22:38 PKT 2026') ;;
+ *) exit 1;;
+esac
+test "$(cat /sys/devices/system/cpu/online)" = 0
+test "$(cat /sys/devices/system/cpu/possible)" = 0-3
+test -e /proc/t230_ticks
+mkdir /opt/t230-demo/smp-pending
+sync
+for n in 1 2 3; do
+ echo 1 > /sys/devices/system/cpu/cpu$n/online
+ sleep 1
+ ./clockprobe
+ ./cpuprobe "$((n+1))"
+ cat /proc/t230_ticks
+done
+sleep 30
+./clockprobe
+./cpuprobe 4
+test "$(cat /sys/devices/system/cpu/online)" = 0-3
+rmdir /opt/t230-demo/smp-pending
+sync

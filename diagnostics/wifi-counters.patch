@@ -1,0 +1,241 @@
+--- a/drivers/net/wireless/marvell/mwifiex/sta_rx.c
++++ b/drivers/net/wireless/marvell/mwifiex/sta_rx.c
+@@ -26,6 +26,24 @@
+ #include "main.h"
+ #include "11n_aggr.h"
+ #include "11n_rxreorder.h"
++
++#include <linux/moduleparam.h>
++
++/* Read-only diagnostics for a single-radio tablet. No packet data retained. */
++static int t230_counter_get(char *buf, const struct kernel_param *kp)
++{
++	return scnprintf(buf, PAGE_SIZE, "%d\n",
++			 atomic_read((atomic_t *)kp->arg));
++}
++
++static const struct kernel_param_ops t230_counter_ops = {
++	.get = t230_counter_get,
++};
++
++static atomic_t rx_bad_header = ATOMIC_INIT(0);
++module_param_cb(rx_bad_header, &t230_counter_ops, &rx_bad_header, 0444);
++static atomic_t rx_bad_length = ATOMIC_INIT(0);
++module_param_cb(rx_bad_length, &t230_counter_ops, &rx_bad_length, 0444);
+ 
+ /* This function checks if a frame is IPv4 ARP or IPv6 Neighbour advertisement
+  * frame. If frame has both source and destination mac address as same, this
+@@ -103,6 +121,7 @@
+ 		mwifiex_dbg(priv->adapter, ERROR,
+ 			    "wrong rx packet offset: len=%d, rx_pkt_off=%d\n",
+ 			    skb->len, rx_pkt_off);
++		atomic_inc(&rx_bad_header);
+ 		priv->stats.rx_dropped++;
+ 		dev_kfree_skb_any(skb);
+ 		return -1;
+@@ -220,6 +239,7 @@
+ 		mwifiex_dbg(adapter, ERROR,
+ 			    "wrong rx packet: len=%d, rx_pkt_offset=%d, rx_pkt_length=%d\n",
+ 			    skb->len, rx_pkt_offset, rx_pkt_length);
++		atomic_inc(&rx_bad_length);
+ 		priv->stats.rx_dropped++;
+ 		dev_kfree_skb_any(skb);
+ 		return ret;
+--- a/drivers/net/wireless/marvell/mwifiex/11n_rxreorder.c
++++ b/drivers/net/wireless/marvell/mwifiex/11n_rxreorder.c
+@@ -25,6 +25,24 @@
+ #include "wmm.h"
+ #include "11n.h"
+ #include "11n_rxreorder.h"
++
++#include <linux/moduleparam.h>
++
++/* Read-only diagnostics for a single-radio tablet. No packet data retained. */
++static int t230_counter_get(char *buf, const struct kernel_param *kp)
++{
++	return scnprintf(buf, PAGE_SIZE, "%d\n",
++			 atomic_read((atomic_t *)kp->arg));
++}
++
++static const struct kernel_param_ops t230_counter_ops = {
++	.get = t230_counter_get,
++};
++
++static atomic_t rx_old_seq = ATOMIC_INIT(0);
++module_param_cb(rx_old_seq, &t230_counter_ops, &rx_old_seq, 0444);
++static atomic_t rx_duplicate = ATOMIC_INIT(0);
++module_param_cb(rx_duplicate, &t230_counter_ops, &rx_duplicate, 0444);
+ 
+ /* This function will dispatch amsdu packet and forward it to kernel/upper
+  * layer.
+@@ -613,11 +631,13 @@
+ 			if (seq_num >= ((start_win + TWOPOW11) &
+ 					(MAX_TID_VALUE - 1)) &&
+ 			    seq_num < start_win) {
++				atomic_inc(&rx_old_seq);
+ 				ret = -1;
+ 				goto done;
+ 			}
+ 		} else if ((seq_num < start_win) ||
+ 			   (seq_num >= (start_win + TWOPOW11))) {
++			atomic_inc(&rx_old_seq);
+ 			ret = -1;
+ 			goto done;
+ 		}
+@@ -649,6 +669,7 @@
+ 			pkt_index = (seq_num+MAX_TID_VALUE) - start_win;
+ 
+ 		if (tbl->rx_reorder_ptr[pkt_index]) {
++			atomic_inc(&rx_duplicate);
+ 			ret = -1;
+ 			goto done;
+ 		}
+--- a/drivers/net/wireless/marvell/mwifiex/sdio.c
++++ b/drivers/net/wireless/marvell/mwifiex/sdio.c
+@@ -27,6 +27,40 @@
+ #include "wmm.h"
+ #include "11n.h"
+ #include "sdio.h"
++
++#include <linux/moduleparam.h>
++
++/* Read-only diagnostics for a single-radio tablet. No packet data retained. */
++static int t230_counter_get(char *buf, const struct kernel_param *kp)
++{
++	return scnprintf(buf, PAGE_SIZE, "%d\n",
++			 atomic_read((atomic_t *)kp->arg));
++}
++
++static const struct kernel_param_ops t230_counter_ops = {
++	.get = t230_counter_get,
++};
++
++static atomic_t sdio_read_err = ATOMIC_INIT(0);
++module_param_cb(sdio_read_err, &t230_counter_ops, &sdio_read_err, 0444);
++static atomic_t sdio_write_err = ATOMIC_INIT(0);
++module_param_cb(sdio_write_err, &t230_counter_ops, &sdio_write_err, 0444);
++static atomic_t sdio_bad_aggregate = ATOMIC_INIT(0);
++module_param_cb(sdio_bad_aggregate, &t230_counter_ops, &sdio_bad_aggregate, 0444);
++static atomic_t sdio_bad_len = ATOMIC_INIT(0);
++module_param_cb(sdio_bad_len, &t230_counter_ops, &sdio_bad_len, 0444);
++static atomic_t reg_reads = ATOMIC_INIT(0);
++module_param_cb(reg_reads, &t230_counter_ops, &reg_reads, 0444);
++static atomic_t reg_pending = ATOMIC_INIT(0);
++module_param_cb(reg_pending, &t230_counter_ops, &reg_pending, 0444);
++static atomic_t reg_worker_overlap = ATOMIC_INIT(0);
++module_param_cb(reg_worker_overlap, &t230_counter_ops, &reg_worker_overlap, 0444);
++static atomic_t poll_nonzero = ATOMIC_INIT(0);
++module_param_cb(poll_nonzero, &t230_counter_ops, &poll_nonzero, 0444);
++static atomic_t irq_nonzero = ATOMIC_INIT(0);
++module_param_cb(irq_nonzero, &t230_counter_ops, &irq_nonzero, 0444);
++
++static atomic_t t230_worker_active = ATOMIC_INIT(0);
+ 
+ 
+ #define SDIO_VERSION	"1.0"
+@@ -286,6 +320,8 @@
+ 	sdio_claim_host(card->func);
+ 
+ 	ret = sdio_writesb(card->func, ioport, buffer, blk_cnt * blk_size);
++	if (ret)
++		atomic_inc(&sdio_write_err);
+ 
+ 	sdio_release_host(card->func);
+ 
+@@ -310,6 +346,8 @@
+ 		sdio_claim_host(card->func);
+ 
+ 	ret = sdio_readsb(card->func, buffer, ioport, blk_cnt * blk_size);
++	if (ret)
++		atomic_inc(&sdio_read_err);
+ 
+ 	if (claim)
+ 		sdio_release_host(card->func);
+@@ -855,7 +893,7 @@
+ /*
+  * This function reads the interrupt status from card.
+  */
+-static void mwifiex_interrupt_status(struct mwifiex_adapter *adapter)
++static void mwifiex_interrupt_status(struct mwifiex_adapter *adapter, bool poll)
+ {
+ 	struct sdio_mmc_card *card = adapter->card;
+ 	u8 sdio_ireg;
+@@ -864,9 +902,18 @@
+ 	/* Read the register window in block mode (2 x 512, clears the card's
+ 	 * interrupt state); byte-mode CMD53 fails on the PXA1088 SDHCI host.
+ 	 */
++	atomic_inc(&reg_reads);
++	if (atomic_read(&t230_worker_active))
++		atomic_inc(&reg_worker_overlap);
++	spin_lock_irqsave(&adapter->int_lock, flags);
++	if (adapter->int_status)
++		atomic_inc(&reg_pending);
++	spin_unlock_irqrestore(&adapter->int_lock, flags);
+ 	if (mwifiex_read_data_sync(adapter, card->mp_regs, 1024, REG_PORT, 0))
+ 		return;
+ 	sdio_ireg = card->mp_regs[card->reg->host_int_status_reg];
++	if (sdio_ireg)
++		atomic_inc(poll ? &poll_nonzero : &irq_nonzero);
+ 
+ 	if (sdio_ireg) {
+ 		/*
+@@ -906,7 +953,7 @@
+ 	}
+ 
+ 	sdio_claim_host(card->func);
+-	mwifiex_interrupt_status(adapter);
++	mwifiex_interrupt_status(adapter, true);
+ 	sdio_release_host(card->func);
+ 	if (adapter->int_status)
+ 		mwifiex_queue_main_work(adapter);
+@@ -944,7 +991,7 @@
+ 	if (!adapter->pps_uapsd_mode && adapter->ps_state == PS_STATE_SLEEP)
+ 		adapter->ps_state = PS_STATE_AWAKE;
+ 
+-	mwifiex_interrupt_status(adapter);
++	mwifiex_interrupt_status(adapter, false);
+ 	pr_debug("MWXDBG: int_status=%x -> queue main work\n", adapter->int_status);
+ 	/* Do not run main_process inline: the SDIO core calls this handler with
+ 	 * the mmc host already claimed; main_process does I/O and can deadlock/
+@@ -1507,6 +1554,7 @@
+ 				mwifiex_decode_rx_packet(adapter, skb_deaggr,
+ 							 pkt_type);
+ 			} else {
++				atomic_inc(&sdio_bad_aggregate);
+ 				mwifiex_dbg(adapter, ERROR,
+ 					    "drop wrong aggr pkt:\t"
+ 					    "sdio_single_port_rx_aggr=%d\t"
+@@ -1588,7 +1636,7 @@
+  * In case of Rx packets received, the packets are uploaded from card to
+  * host and processed accordingly.
+  */
+-static int mwifiex_process_int_status(struct mwifiex_adapter *adapter)
++static int t230_process_status(struct mwifiex_adapter *adapter)
+ {
+ 	struct sdio_mmc_card *card = adapter->card;
+ 	const struct mwifiex_sdio_card_reg *reg = card->reg;
+@@ -1727,6 +1775,7 @@
+ 			    (card->mpa_rx.enabled &&
+ 			     ((rx_blocks * MWIFIEX_SDIO_BLOCK_SIZE) >
+ 			      card->mpa_rx.buf_size))) {
++				atomic_inc(&sdio_bad_len);
+ 				mwifiex_dbg(adapter, ERROR,
+ 					    "invalid rx_len=%d\n",
+ 					    rx_len);
+@@ -1771,6 +1820,16 @@
+ 			    "info: CFG reg val =%x\n", cr);
+ 
+ 	return -1;
++}
++
++static int mwifiex_process_int_status(struct mwifiex_adapter *adapter)
++{
++	int ret;
++
++	atomic_inc(&t230_worker_active);
++	ret = t230_process_status(adapter);
++	atomic_dec(&t230_worker_active);
++	return ret;
+ }
+ 
+ /*
