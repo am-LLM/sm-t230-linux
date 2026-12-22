@@ -2,6 +2,14 @@
 
 I brought up Linux 4.19.325 on the **SM-T230** (degaswifi, board revision 3, Marvell PXA1088). All four Cortex-A7 cores came online and ran pinned workloads. The tablet runs an Alpine ARMv7 desktop on X11 with hardware-accelerated 3D.
 
+## Watch the tablet in action
+
+- [Director’s Cut · 2m 15s](https://github.com/am-LLM/sm-t230-linux/releases/download/v0.1.0-pre.1/SM-T230-Directors-Cut-v3.mp4) — How I brought up Linux and debugged early boot with QR codes.
+- [Hands-On · 1m 31s](https://github.com/am-LLM/sm-t230-linux/releases/download/v0.1.0-pre.1/SM-T230-Hands-On.mp4) — Accelerated graphics, TapTile and the system monitor.
+- [YouTube Live · 1m 53s](https://github.com/am-LLM/sm-t230-linux/releases/download/v0.1.0-pre.1/SM-T230-YouTube-Live-0450.mp4) — Firefox playback over Wi-Fi, including stalls and a fullscreen test.
+
+These MP4 downloads show my development tablet. TapTile and the custom keyboard are personal demos outside the source release.
+
 To the best of my knowledge, this is the first publicly documented SM-T230 running native desktop Linux 4.19 with all four cores active and accelerated 3D through Mesa etnaviv. If you have an earlier example on this model, please open an issue with a build or project link.
 
 ## The screen became the boot console
